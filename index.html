@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Service Control</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Connection status bar -->
+<div id="status-bar">
+  <div class="status-item" id="obs-status">
+    <span class="status-dot"></span>
+    <span class="status-label">OBS</span>
+  </div>
+  <div class="status-item" id="openlp-status">
+    <span class="status-dot"></span>
+    <span class="status-label">OpenLP</span>
+  </div>
+</div>
+
+<!-- Tab bar -->
+<nav id="tab-bar">
+  <button class="tab-btn active" data-tab="obs">OBS</button>
+  <button class="tab-btn" data-tab="openlp">OpenLP</button>
+  <button class="tab-btn" data-tab="settings">⚙</button>
+</nav>
+
+<!-- OBS tab: Scenes + Controls -->
+<section id="tab-obs" class="tab-panel active">
+  <h2>Scenes</h2>
+  <div id="scene-grid" class="btn-grid">
+    <div class="grid-empty">Click ⚙ Settings to connect to OBS first</div>
+  </div>
+
+  <h2>Outputs</h2>
+  <div id="obs-controls" class="btn-grid">
+    <button class="ctrl-btn obs-btn" data-obs-action="start-stream">▶ Stream</button>
+    <button class="ctrl-btn obs-btn" data-obs-action="stop-stream">■ Stop Stream</button>
+    <button class="ctrl-btn obs-btn" data-obs-action="start-recording">⏺ Record</button>
+    <button class="ctrl-btn obs-btn" data-obs-action="stop-recording">■ Stop Record</button>
+  </div>
+
+  <h2>Audio Mutes</h2>
+  <div id="audio-sources-grid" class="btn-grid">
+  </div>
+</section>
+
+<!-- OpenLP tab: Slides + Service -->
+<section id="tab-openlp" class="tab-panel">
+  <div id="current-item-display">
+    <h2 id="current-service-title">No service loaded</h2>
+    <p id="current-slide-label">—</p>
+  </div>
+
+  <h2>Slide Navigation</h2>
+  <div class="btn-row">
+    <button class="big-btn blue" id="btn-slide-previous">◀ Previous Slide</button>
+    <button class="big-btn blue" id="btn-slide-next">Next Slide ▶</button>
+  </div>
+
+  <h2>Service Navigation</h2>
+  <div class="btn-row">
+    <button class="big-btn green" id="btn-service-previous">◀ Previous Item</button>
+    <button class="big-btn green" id="btn-service-next">Next Item ▶</button>
+  </div>
+
+  <h2>Display</h2>
+  <div class="btn-row">
+    <button class="big-btn orange" id="btn-display-show">👁 Show</button>
+    <button class="big-btn red" id="btn-display-blank">◼ Blank</button>
+    <button class="big-btn grey" id="btn-display-hide">Hide</button>
+  </div>
+
+  <h2>Service Items</h2>
+  <div id="service-list" class="service-list">
+    <p class="list-empty">Click ⚙ Settings to connect to OpenLP first</p>
+  </div>
+</section>
+
+<!-- Settings tab -->
+<section id="tab-settings" class="tab-panel">
+  <h2>OBS Connection</h2>
+  <div class="setting-row">
+    <label>Host</label>
+    <input type="text" id="obs-host" placeholder="127.0.0.1" value="127.0.0.1">
+  </div>
+  <div class="setting-row">
+    <label>Port</label>
+    <input type="number" id="obs-port" placeholder="4455" value="4455">
+  </div>
+  <div class="setting-row">
+    <label>Password</label>
+    <input type="password" id="obs-password" placeholder="obs-websocket password">
+  </div>
+  <div class="btn-row">
+    <button class="big-btn blue" id="btn-connect-obs">Connect to OBS</button>
+    <button class="big-btn red" id="btn-disconnect-obs">Disconnect</button>
+  </div>
+
+  <h2>OpenLP Connection</h2>
+  <div class="setting-row">
+    <label>Host</label>
+    <input type="text" id="openlp-host" placeholder="127.0.0.1" value="127.0.0.1">
+  </div>
+  <div class="setting-row">
+    <label>Port</label>
+    <input type="number" id="openlp-port" placeholder="4316" value="4316">
+  </div>
+  <div class="setting-row">
+    <label>Username</label>
+    <input type="text" id="openlp-user" placeholder="optional">
+  </div>
+  <div class="setting-row">
+    <label>Password</label>
+    <input type="password" id="openlp-pass" placeholder="optional">
+  </div>
+  <div class="btn-row">
+    <button class="big-btn blue" id="btn-connect-openlp">Connect to OpenLP</button>
+    <button class="big-btn red" id="btn-disconnect-openlp">Disconnect</button>
+  </div>
+
+  <h2>Auto-Scene Mapping</h2>
+  <p class="help-text">When a slide is shown in OpenLP, switch to the mapped OBS scene. Leave a field blank to disable.</p>
+  <div id="mapping-list">
+    <div class="mapping-row">
+      <span class="mapping-label">All songs</span>
+      <select class="mapping-select" data-mapping-id="song">
+        <option value="">— no scene —</option>
+      </select>
+    </div>
+    <div class="mapping-row">
+      <span class="mapping-label">All scriptures</span>
+      <select class="mapping-select" data-mapping-id="scripture">
+        <option value="">— no scene —</option>
+      </select>
+    </div>
+    <div class="mapping-row">
+      <span class="mapping-label">All messages</span>
+      <select class="mapping-select" data-mapping-id="message">
+        <option value="">— no scene —</option>
+      </select>
+    </div>
+    <div class="mapping-row">
+      <span class="mapping-label">All prayers</span>
+      <select class="mapping-select" data-mapping-id="prayer">
+        <option value="">— no scene —</option>
+      </select>
+    </div>
+  </div>
+  <p class="help-text">Add a custom text-based mapping rule:</p>
+  <div class="setting-row">
+    <input type="text" id="map-keyword" placeholder="Keyword in slide title">
+    <button class="ctrl-btn" id="btn-add-mapping">+</button>
+  </div>
+
+  <h2>Auto-Scene Mappings (keyword-based)</h2>
+  <div id="keyword-mappings"></div>
+
+  <div class="btn-row" style="margin-top:24px">
+    <button class="big-btn green" id="btn-save-settings">Save Settings</button>
+  </div>
+</section>
+
+<!-- Load obs-websocket-js from CDN -->
+<script src="https://unpkg.com/obs-websocket-js@5.0.6/dist/obs-websocket-js.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
