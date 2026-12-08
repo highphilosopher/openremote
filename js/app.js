@@ -59,10 +59,10 @@ function setOpenLPStatus(status) {
   el.className = 'status-dot ' + status;
 }
 
-// ===== OBS client from CDN global =====
+// ===== OBS client from bundled local file =====
 function getObsClient() {
-  if (typeof WebSocket42 !== 'undefined' && WebSocket42.ObsWebSocket) return WebSocket42.ObsWebSocket;
-  throw new Error('obs-websocket-js library not loaded. Check internet connection.');
+  if (typeof OBSWebSocket !== 'undefined') return OBSWebSocket;
+  throw new Error('obs-websocket-js library not loaded. Check js/obs-websocket-js.js exists.');
 }
 
 // ========================================

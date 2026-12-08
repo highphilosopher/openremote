@@ -67,9 +67,13 @@ Double-click `index.html` in File Explorer. Works fine on the machine itself but
 ## File Structure
 
 ```
-index.html          # Main page (single-file app)
-css/style.css       # Styles
-js/app.js           # Application logic
+index.html              # Main page (self-contained)
+server.js               # Node.js static server (built-in, no npm install)
+start.bat               # Double-click to start on http://127.0.0.1:8080
+css/style.css           # Styles
+js/app.js               # Application logic
+js/obs-websocket-js.js  # OBS WebSocket client (bundled from CDN)
+README.md               # Setup instructions
 ```
 
 ## How Auto-Scene Mapping Works
