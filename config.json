@@ -1,14 +1,14 @@
 {
-  "obsHost": "192.168.1.10",
-  "obsPort": 4455,
-  "obsPassword": "church2025",
-  "openlpHost": "192.168.1.10",
-  "openlpPort": 4317,
+  "obsHost": "172.20.10.161",
+  "obsPort": "4455",
+  "obsPassword": "",
+  "openlpHost": "172.20.10.161",
+  "openlpPort": "4316",
   "openlpUser": "",
   "openlpPass": "",
-  "mapping_song": "Worship",
+  "mapping_song": "",
   "mapping_scripture": "",
   "mapping_message": "",
-  "mapping_prayer": "Prayer Time",
+  "mapping_prayer": "",
   "map_keywords": []
 }

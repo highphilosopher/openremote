@@ -111,11 +111,7 @@ async function refreshObs() {
     state.obs.client = client;
 
     const url = `ws://${state.obs.host}:${state.obs.port}`;
-    if (state.obs.password) {
-      await client.connect(url, { password: state.obs.password });
-    } else {
-      await client.connect(url);
-    }
+    await client.connect(url, state.obs.password);
 
     state.obs.connected = true;
     setObsStatus('connected');
@@ -340,7 +336,7 @@ async function refreshOpenLP() {
     if (state.openlp.pollingInterval) clearInterval(state.openlp.pollingInterval);
     state.openlp.pollingInterval = setInterval(async () => {
       try { await refreshOpenLPState(); } catch { /* silent */ }
-    }, 2500);
+    }, 500);
 
   } catch (err) {
     console.error('OpenLP connect failed:', err);
