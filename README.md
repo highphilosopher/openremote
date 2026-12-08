@@ -56,13 +56,18 @@ Double-click `index.html` in File Explorer. Works fine on the machine itself but
 
 ### 4. Configure
 
-1. Click the ⚙ (Settings) tab
+Settings are saved server-side in `config.json` — any browser that opens the page gets the same settings and auto-connects.
+
+1. Open the ⚙ Settings tab
 2. Enter the OBS and OpenLP host/port/password
-3. Click **Connect** for each service
-4. Set up scene mappings:
+3. Click **Save Settings** — this writes to `config.json` on the server
+4. The app auto-connects to both services (green dots appear in the status bar)
+5. Set up scene mappings:
    - **Category mappings** match OpenLP slide types (e.g., "BibleSong" → OBS scene "Worship")
    - **Keyword mappings** match any slide whose title contains your keyword (e.g., "Prayer" → OBS scene "Prayer Time")
-5. Click **Save Settings**
+6. Any user opening the page in any browser will see the same settings and auto-connect
+
+You can also edit `config.json` directly on the server. Changes take effect on the next page load.
 
 ## File Structure
 
@@ -70,6 +75,7 @@ Double-click `index.html` in File Explorer. Works fine on the machine itself but
 index.html              # Main page (self-contained)
 server.js               # Node.js static server (built-in, no npm install)
 start.bat               # Double-click to start on http://127.0.0.1:8080
+config.json             # Server-side settings (OBS/OpenLP host, port, password, mappings)
 css/style.css           # Styles
 js/app.js               # Application logic
 js/obs-websocket-js.js  # OBS WebSocket client (bundled from CDN)
