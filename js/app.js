@@ -135,6 +135,10 @@ async function refreshObsScenes() {
   try {
     const resp = await state.obs.client.call('GetSceneList');
     state.obs.scenes = resp.scenes || [];
+    // Update current scene from the response
+    if (resp.currentProgramSceneName) {
+      state.obs.currentScene = resp.currentProgramSceneName;
+    }
   } catch (err) { console.warn('GetSceneList failed:', err); }
 }
 
@@ -142,8 +146,8 @@ async function refreshObsAudioSources() {
   try {
     const resp = await state.obs.client.call('GetInputList');
     const sources = (resp.inputs || [])
-      .filter(s => ['OBSInputType.AudioInput', 'OBSInputType.AudioCapture'].includes(s.inputKind))
-      .map(s => ({ name: s.inputName, muted: s.inputMuted }))
+      .filter(s => ['wasapi_output_capture', 'dshow_input', 'win_waveform_capture', 'wasapi_input_capture', 'directshow_capture'].includes(s.inputKind))
+      .map(s => ({ name: s.inputName, muted: s.inputMuted ?? false }))
       .sort((a, b) => a.name.localeCompare(b.name));
     state.obs.audioSources = sources;
   } catch (err) { console.warn('GetInputList failed:', err); }
@@ -151,14 +155,22 @@ async function refreshObsAudioSources() {
 
 async function refreshObsOutputs() {
   try {
-    const resp = await state.obs.client.call('GetOutputList');
-    state.obs.streaming = false;
-    state.obs.recording = false;
-    (resp.outputs || []).forEach(out => {
-      if (out.outputType === 'nlm_output') state.obs.streaming = out.outputActive;
-      if (out.outputType === 'switcher_output') state.obs.recording = out.outputActive;
-    });
-  } catch (err) { console.warn('GetOutputList failed:', err); }
+    const streamResp = await state.obs.client.call('GetStreamStatus', {});
+    state.obs.streaming = streamResp.outputActive || false;
+    const recordResp = await state.obs.client.call('GetRecordStatus', {});
+    state.obs.recording = recordResp.outputActive || false;
+  } catch (err) {
+    // If those endpoints don't exist, fall back to parsing outputs
+    try {
+      const resp = await state.obs.client.call('GetOutputList');
+      state.obs.streaming = false;
+      state.obs.recording = false;
+      (resp.outputs || []).forEach(out => {
+        if (out.outputKind === 'rtmp_common' || out.outputKind === 'rtmp_rtmp' || out.outputKind === 'rtmp_custom') state.obs.streaming = out.outputActive;
+        if (out.outputKind === 'obs_nimo' || out.outputKind === 'simple_file_output' || out.outputKind === 'qt_record') state.obs.recording = out.outputActive;
+      });
+    } catch (e2) { console.warn('Output status check failed:', e2); }
+  }
 }
 
 async function switchScene(name) {
@@ -454,8 +466,8 @@ function renderScenes() {
   }
 
   grid.innerHTML = state.obs.scenes.map(s => {
-    const isActive = s.name === state.obs.currentScene;
-    return `<button class="scene-btn${isActive ? ' active' : ''}" data-scene="${escapeHtml(s.name)}">${escapeHtml(s.name)}</button>`;
+    const isActive = s.sceneName === state.obs.currentScene;
+    return `<button class="scene-btn${isActive ? ' active' : ''}" data-scene="${escapeHtml(s.sceneName)}">${escapeHtml(s.sceneName)}</button>`;
   }).join('');
 
   grid.querySelectorAll('.scene-btn').forEach(btn => {
@@ -671,15 +683,9 @@ function setupObsEventListeners() {
     refreshObsScenes().then(() => { renderScenes(); populateMappingDropdowns(); renderKeywordMappings(); });
   });
 
-  state.obs.client.on('OutputStarted', (data) => {
-    if (data.outputType === 'nlm_output') { state.obs.streaming = true; updateObsUI(); }
-    if (data.outputType === 'switcher_output') { state.obs.recording = true; updateObsUI(); }
-  });
+  state.obs.client.on('OutputStarted', () => { refreshObsOutputs(); updateObsUI(); });
 
-  state.obs.client.on('OutputStopped', (data) => {
-    if (data.outputType === 'nlm_output') { state.obs.streaming = false; updateObsUI(); }
-    if (data.outputType === 'switcher_output') { state.obs.recording = false; updateObsUI(); }
-  });
+  state.obs.client.on('OutputStopped', () => { refreshObsOutputs(); updateObsUI(); });
 }
 
 // ===== Auto-connect from server config =====
