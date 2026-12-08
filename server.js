@@ -156,6 +156,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`\n  Service Control\n  http://127.0.0.1:${PORT}\n  Settings: ${CONFIG_FILE}\n\n  Press Ctrl+C to stop\n`);
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n  Service Control\n  http://0.0.0.0:${PORT}\n  Settings: ${CONFIG_FILE}\n\n  Press Ctrl+C to stop\n`);
 });
