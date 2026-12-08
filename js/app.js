@@ -121,6 +121,8 @@ async function refreshObs() {
     await refreshObsOutputs();
     setupObsEventListeners();
     populateMappingDropdowns();
+    renderScenes();
+    renderAudioSources();
 
   } catch (err) {
     console.error('OBS connect failed:', err);
@@ -465,7 +467,9 @@ function renderScenes() {
     return;
   }
 
-  grid.innerHTML = state.obs.scenes.map(s => {
+  grid.innerHTML = state.obs.scenes
+    .sort((a, b) => (a.sceneIndex ?? 0) - (b.sceneIndex ?? 0))
+    .map(s => {
     const isActive = s.sceneName === state.obs.currentScene;
     return `<button class="scene-btn${isActive ? ' active' : ''}" data-scene="${escapeHtml(s.sceneName)}">${escapeHtml(s.sceneName)}</button>`;
   }).join('');
@@ -746,11 +750,12 @@ function init() {
   // Load settings from server and auto-connect
   autoConnectFromConfig();
 
-  // Watch for OBS connection changes to refresh dropdowns
+  // Watch for OBS connection changes to refresh dropdowns and UI
   const watcher = setInterval(() => {
     if (state.obs.connected && state.obs.scenes.length > 0) {
       populateMappingDropdowns();
       renderKeywordMappings();
+      renderScenes();
       clearInterval(watcher);
     }
   }, 1000);
