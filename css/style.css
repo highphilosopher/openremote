@@ -177,8 +177,8 @@ html, body {
 }
 
 .ctrl-btn:active { transform: scale(0.97); }
-.ctrl-btn.obs-btn.active { border-color: var(--green); background: rgba(76,175,80,0.12); }
-.ctrl-btn.obs-btn.muted { border-color: var(--red); background: rgba(229,57,53,0.1); }
+.ctrl-btn.active { border-color: var(--green); background: rgba(76,175,80,0.12); }
+.ctrl-btn.muted { border-color: var(--red); background: rgba(229,57,53,0.1); }
 
 /* ===== Big Buttons ===== */
 .btn-row {
