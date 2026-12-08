@@ -27,14 +27,32 @@ A touchscreen-friendly web interface for controlling **OBS Studio** and **OpenLP
 3. Note the port (default: `4316`)
 4. (Optional) Set a username/password for API authentication
 
-### 3. Open the App
+### 3. Host the App
 
-Just open `index.html` in a browser on the same machine that runs OpenLP and OBS:
+Choose one of these options:
 
-- Double-click `index.html` in File Explorer, or
-- Open via: `http://127.0.0.1:4316` (if you host it alongside OpenLP)
+**Option A — Quick server (recommended)**
 
-**No server needed.** It's a single-page app with no build step.
+Make sure you have Node.js installed, then either:
+
+```
+node server.js
+```
+
+or double-click `start.bat`. This serves the app on `http://127.0.0.1:8080` with no dependencies to install.
+
+**Option B — Any static web server**
+
+```
+python -m http.server 8080
+# or
+npx serve . 8080
+# or drop into IIS / Apache / nginx
+```
+
+**Option C — Open it directly**
+
+Double-click `index.html` in File Explorer. Works fine on the machine itself but won't be reachable from other devices on the network.
 
 ### 4. Configure
 
