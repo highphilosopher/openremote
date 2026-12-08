@@ -1,16 +1,6 @@
 /* ===== Service Control — Main App ===== */
 
-// ===== Settings (persisted to localStorage) =====
-const STORAGE_KEY = 'service-control-settings';
-
-function loadSettings() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
-  catch { return {}; }
-}
-
-function saveSettings(settings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-}
+const SERVER_BASE = '';
 
 // ===== State =====
 const state = {
@@ -30,7 +20,8 @@ const state = {
   mappings: {
     song: '', scripture: '', message: '', prayer: '',
     keywords: []
-  }
+  },
+  configLoaded: false
 };
 
 // ===== DOM helpers =====
@@ -59,10 +50,28 @@ function setOpenLPStatus(status) {
   el.className = 'status-dot ' + status;
 }
 
-// ===== OBS client from bundled local file =====
+// ===== Helper: get OBS client from bundled library =====
 function getObsClient() {
   if (typeof OBSWebSocket !== 'undefined') return OBSWebSocket;
-  throw new Error('obs-websocket-js library not loaded. Check js/obs-websocket-js.js exists.');
+  throw new Error('obs-websocket-js library not loaded.');
+}
+
+// ========================================
+// CONFIG — Server-side settings (NOT localStorage)
+// ========================================
+
+function fetchConfig() {
+  return fetch(`${SERVER_BASE}/api/config`)
+    .then(r => r.json())
+    .catch(err => { console.error('Failed to load config:', err); return null; });
+}
+
+function saveConfigToServer(config) {
+  return fetch(`${SERVER_BASE}/api/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config)
+  }).then(r => r.json());
 }
 
 // ========================================
@@ -70,14 +79,13 @@ function getObsClient() {
 // ========================================
 
 async function connectObs() {
-  const settings = loadSettings();
-  state.obs.host = settings.obsHost || '127.0.0.1';
-  state.obs.port = (settings.obsPort != null) ? Number(settings.obsPort) : 4455;
-  state.obs.password = settings.obsPassword || '';
+  const host = $('#obs-host').value;
+  const port = Number($('#obs-port').value) || 4455;
+  const password = $('#obs-password').value;
 
-  $('#obs-host').value = state.obs.host;
-  $('#obs-port').value = state.obs.port;
-  $('#obs-password').value = state.obs.password;
+  state.obs.host = host;
+  state.obs.port = port;
+  state.obs.password = password;
 
   state.obs.connecting = true;
   setObsStatus('connecting');
@@ -284,16 +292,15 @@ async function checkOpenLPAuth() {
 }
 
 async function connectOpenLP() {
-  const settings = loadSettings();
-  state.openlp.host = settings.openlpHost || '127.0.0.1';
-  state.openlp.port = (settings.openlpPort != null) ? Number(settings.openlpPort) : 4316;
-  state.openlp.user = settings.openlpUser || '';
-  state.openlp.pass = settings.openlpPass || '';
+  const host = $('#openlp-host').value;
+  const port = Number($('#openlp-port').value) || 4316;
+  const user = $('#openlp-user').value;
+  const pass = $('#openlp-pass').value;
 
-  $('#openlp-host').value = state.openlp.host;
-  $('#openlp-port').value = state.openlp.port;
-  $('#openlp-user').value = state.openlp.user;
-  $('#openlp-pass').value = state.openlp.pass;
+  state.openlp.host = host;
+  state.openlp.port = port;
+  state.openlp.user = user;
+  state.openlp.pass = pass;
 
   state.openlp.connecting = true;
   setOpenLPStatus('connecting');
@@ -595,23 +602,35 @@ $('#btn-display-show').addEventListener('click', () => openlpDisplay('show'));
 $('#btn-display-blank').addEventListener('click', () => openlpDisplay('blank'));
 $('#btn-display-hide').addEventListener('click', () => openlpDisplay('hide'));
 
-$('#btn-save-settings').addEventListener('click', () => {
+// Save settings to SERVER (not localStorage)
+$('#btn-save-settings').addEventListener('click', async () => {
+  // Read current mapping values from form
   state.mappings.song = $('[data-mapping-id="song"]').value;
   state.mappings.scripture = $('[data-mapping-id="scripture"]').value;
   state.mappings.message = $('[data-mapping-id="message"]').value;
   state.mappings.prayer = $('[data-mapping-id="prayer"]').value;
 
-  const settings = {
-    obsHost: $('#obs-host').value, obsPort: $('#obs-port').value,
+  const config = {
+    obsHost: $('#obs-host').value,
+    obsPort: $('#obs-port').value,
     obsPassword: $('#obs-password').value,
-    openlpHost: $('#openlp-host').value, openlpPort: $('#openlp-port').value,
-    openlpUser: $('#openlp-user').value, openlpPass: $('#openlp-pass').value,
-    map_song: state.mappings.song, map_scripture: state.mappings.scripture,
-    map_message: state.mappings.message, map_prayer: state.mappings.prayer,
+    openlpHost: $('#openlp-host').value,
+    openlpPort: $('#openlp-port').value,
+    openlpUser: $('#openlp-user').value,
+    openlpPass: $('#openlp-pass').value,
+    mapping_song: state.mappings.song,
+    mapping_scripture: state.mappings.scripture,
+    mapping_message: state.mappings.message,
+    mapping_prayer: state.mappings.prayer,
     map_keywords: state.mappings.keywords
   };
-  saveSettings(settings);
-  alert('Settings saved!');
+
+  const result = await saveConfigToServer(config);
+  if (result && result.ok) {
+    alert('Settings saved!');
+  } else {
+    alert('Failed to save settings.');
+  }
 });
 
 $('#btn-add-mapping').addEventListener('click', () => {
@@ -625,6 +644,23 @@ $('#btn-add-mapping').addEventListener('click', () => {
   input.value = '';
   renderKeywordMappings();
 });
+
+// Sync mapping dropdowns back to state and save on change
+const syncMappings = async () => {
+  state.mappings.song = $('[data-mapping-id="song"]').value;
+  state.mappings.scripture = $('[data-mapping-id="scripture"]').value;
+  state.mappings.message = $('[data-mapping-id="message"]').value;
+  state.mappings.prayer = $('[data-mapping-id="prayer"]').value;
+
+  await saveConfigToServer({
+    mapping_song: state.mappings.song,
+    mapping_scripture: state.mappings.scripture,
+    mapping_message: state.mappings.message,
+    mapping_prayer: state.mappings.prayer,
+    map_keywords: state.mappings.keywords
+  });
+};
+$$('.mapping-select').forEach(sel => sel.addEventListener('change', syncMappings));
 
 // ===== OBS event listeners =====
 function setupObsEventListeners() {
@@ -650,41 +686,50 @@ function setupObsEventListeners() {
   });
 }
 
-// ===== Load settings into UI =====
-function loadSettingsIntoUI() {
-  const s = loadSettings();
+// ===== Auto-connect from server config =====
+async function autoConnectFromConfig() {
+  const config = await fetchConfig();
+  if (!config) {
+    console.warn('Could not load config from server.');
+    return;
+  }
 
-  $('#obs-host').value = s.obsHost || '127.0.0.1';
-  $('#obs-port').value = s.obsPort || '4455';
-  $('#obs-password').value = s.obsPassword || '';
-  $('#openlp-host').value = s.openlpHost || '127.0.0.1';
-  $('#openlp-port').value = s.openlpPort || '4316';
-  $('#openlp-user').value = s.openlpUser || '';
-  $('#openlp-pass').value = s.openlpPass || '';
+  // Populate form fields from config
+  $('#obs-host').value = config.obsHost || '127.0.0.1';
+  $('#obs-port').value = config.obsPort || 4455;
+  $('#obs-password').value = config.obsPassword || '';
 
-  state.mappings.song = s.map_song || '';
-  state.mappings.scripture = s.map_scripture || '';
-  state.mappings.message = s.map_message || '';
-  state.mappings.prayer = s.map_prayer || '';
-  state.mappings.keywords = s.map_keywords || [];
+  $('#openlp-host').value = config.openlpHost || '127.0.0.1';
+  $('#openlp-port').value = config.openlpPort || 4316;
+  $('#openlp-user').value = config.openlpUser || '';
+  $('#openlp-pass').value = config.openlpPass || '';
+
+  // Restore mapping selections
+  state.mappings.song = config.mapping_song || '';
+  state.mappings.scripture = config.mapping_scripture || '';
+  state.mappings.message = config.mapping_message || '';
+  state.mappings.prayer = config.mapping_prayer || '';
+  state.mappings.keywords = config.map_keywords || [];
 
   $('[data-mapping-id="song"]').value = state.mappings.song;
   $('[data-mapping-id="scripture"]').value = state.mappings.scripture;
   $('[data-mapping-id="message"]').value = state.mappings.message;
   $('[data-mapping-id="prayer"]').value = state.mappings.prayer;
 
-  const sync = () => {
-    state.mappings.song = $('[data-mapping-id="song"]').value;
-    state.mappings.scripture = $('[data-mapping-id="scripture"]').value;
-    state.mappings.message = $('[data-mapping-id="message"]').value;
-    state.mappings.prayer = $('[data-mapping-id="prayer"]').value;
-    saveSettings({
-      map_song: state.mappings.song, map_scripture: state.mappings.scripture,
-      map_message: state.mappings.message, map_prayer: state.mappings.prayer,
-      map_keywords: state.mappings.keywords
-    });
-  };
-  $$('.mapping-select').forEach(sel => sel.addEventListener('change', sync));
+  renderKeywordMappings();
+
+  // Auto-connect to OBS if config has values
+  if (config.obsHost) {
+    connectObs();
+  }
+
+  // Auto-connect to OpenLP if config has values
+  if (config.openlpHost) {
+    connectOpenLP();
+  }
+
+  state.configLoaded = true;
+  console.log('Config loaded from server, auto-connect initiated.');
 }
 
 // ===== Helpers =====
@@ -696,9 +741,10 @@ function escapeHtml(str) {
 
 // ===== Init =====
 function init() {
-  loadSettingsIntoUI();
-  renderKeywordMappings();
+  // Load settings from server and auto-connect
+  autoConnectFromConfig();
 
+  // Watch for OBS connection changes to refresh dropdowns
   const watcher = setInterval(() => {
     if (state.obs.connected && state.obs.scenes.length > 0) {
       populateMappingDropdowns();

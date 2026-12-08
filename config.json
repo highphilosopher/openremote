@@ -1,0 +1,14 @@
+{
+  "obsHost": "127.0.0.1",
+  "obsPort": 4455,
+  "obsPassword": "",
+  "openlpHost": "127.0.0.1",
+  "openlpPort": 4316,
+  "openlpUser": "",
+  "openlpPass": "",
+  "mapping_song": "",
+  "mapping_scripture": "",
+  "mapping_message": "",
+  "mapping_prayer": "",
+  "map_keywords": []
+}
