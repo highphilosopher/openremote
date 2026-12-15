@@ -1,4 +1,4 @@
-# Service Control
+# Open Remote
 
 A touchscreen-friendly web interface for controlling **OBS Studio** and **OpenLP** during church services — all from one page.
 

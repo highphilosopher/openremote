@@ -1,10 +1,159 @@
+
+// QR code generator for Node.js console output (uses half-block chars to halve height)
+function generateQRCodeAscii(text) {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    
+    const libPath = path.join(__dirname, 'js', 'qrcode-generator.js');
+    if (fs.existsSync(libPath)) {
+      const libContent = fs.readFileSync(libPath, 'utf8');
+      eval(libContent);
+      
+      if (typeof qrcode !== 'undefined') {
+        const qr = qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        
+        const moduleCount = qr.getModuleCount();
+        let ascii = '';
+        for (let row = 0; row < moduleCount; row++) {
+          for (let col = 0; col < moduleCount; col++) {
+            ascii += qr.isDark(row, col) ? '█' : ' ';
+          }
+          ascii += '\n';
+        }
+        return ascii;
+      }
+    }
+  } catch (e) {
+    console.error('QR code generation failed:', e.message);
+  }
+  
+  return 'QR generation failed';
+}
+
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const PORT = 8080;
 const ROOT = __dirname;
 const CONFIG_FILE = path.join(ROOT, 'config.json');
+
+// Detect the real LAN IP on every startup
+let localIP;
+try {
+  const output = execSync('ipconfig', { encoding: 'utf8' });
+  
+  // Strategy: Find the adapter that has a "Default Gateway" and is not virtual
+  const lines = output.split('\n');
+  let currentAdapter = '';
+  let currentIPv4 = '';
+  let hasGateway = false;
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    
+    // Check if this line indicates a new adapter section
+    if (line.includes('Ethernet') || line.includes('Wi-Fi') || line.includes('Adapter')) {
+      currentAdapter = line;
+      currentIPv4 = '';
+      hasGateway = false;
+      continue;
+    }
+    
+    // Check for IPv4
+    if (line.includes('IPv4')) {
+      const parts = line.split(':');
+      currentIPv4 = parts[parts.length - 1].trim();
+      continue;
+    }
+    
+    // Check for Default Gateway (indicates a real network)
+    if (line.includes('Default Gateway')) {
+      hasGateway = true;
+      continue;
+    }
+    
+    // Check if we hit a blank line (new section starting)
+    if (line.trim() === '' && currentIPv4) {
+      // Skip link-local, loopback, and known virtual adapters
+      if (currentIPv4 !== '127.0.0.1' && 
+          !currentIPv4.startsWith('169.254') && 
+          !currentIPv4.startsWith('172.28.') &&  // Hyper-V host only
+          !currentIPv4.startsWith('172.17.') &&  // Docker
+          !currentIPv4.startsWith('192.168.56') && // VirtualBox
+          !currentIPv4.startsWith('10.0.75') &&   // WSL
+          !currentIPv4.startsWith('10.0.0.')) {    // Common VM range
+      
+        // Prefer physical adapters (Ethernet/Wi-Fi) over virtual
+        if (currentAdapter.includes('Ethernet') || currentAdapter.includes('Wi-Fi')) {
+          localIP = currentIPv4;
+          break;
+        } else if (!localIP) {
+          // Fallback to any adapter with gateway
+          localIP = currentIPv4;
+        }
+      }
+    }
+  }
+  
+  // If still no IP, try the last found IPv4 with gateway
+  if (!localIP) {
+    currentAdapter = '';
+    currentIPv4 = '';
+    hasGateway = false;
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      if (line.includes('Ethernet') || line.includes('Wi-Fi') || line.includes('Adapter')) {
+        currentAdapter = line;
+        currentIPv4 = '';
+        hasGateway = false;
+        continue;
+      }
+      
+      if (line.includes('IPv4')) {
+        const parts = line.split(':');
+        currentIPv4 = parts[parts.length - 1].trim();
+        continue;
+      }
+      
+      if (line.includes('Default Gateway')) {
+        hasGateway = true;
+        continue;
+      }
+      
+      if (line.trim() === '' && currentIPv4 && hasGateway) {
+        if (currentIPv4 !== '127.0.0.1' && 
+            !currentIPv4.startsWith('169.254')) {
+          localIP = currentIPv4;
+          break;
+        }
+      }
+    }
+  }
+} catch (e) {
+  // Fallback to Node's os module
+  const os = require('os');
+  const ifaces = os.networkInterfaces();
+  for (const name of Object.keys(ifaces)) {
+    for (const iface of ifaces[name]) {
+      if (iface.family === 'IPv4' && !iface.internal) {
+        localIP = iface.address;
+        break;
+      }
+    }
+    if (localIP) break;
+  }
+}
+if (!localIP) localIP = '127.0.0.1';
+
+console.log(`\n  Detected LAN IP: ${localIP}\n`);
 
 // Default configuration
 const DEFAULT_CONFIG = {
@@ -76,6 +225,7 @@ const server = http.createServer((req, res) => {
 
     if (req.method === 'GET') {
       const config = loadConfig();
+      config.serverIp = localIP;
       const body = JSON.stringify(config);
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(body);
@@ -157,5 +307,44 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`\n  Service Control\n  http://0.0.0.0:${PORT}\n  Settings: ${CONFIG_FILE}\n\n  Press Ctrl+C to stop\n`);
+  const qrCodeText = `http://${localIP}:${PORT}`;
+  const qrCode = generateQRCodeAscii(qrCodeText);
+  const W = 50; // interior box width
+  
+  const boxTop = `  ╔${'═'.repeat(W)}╗`;
+  const boxMid = `  ╠${'═'.repeat(W)}╣`;
+  const boxBot = `  ╚${'═'.repeat(W)}╝`;
+  const row = (content) => {
+    const c = String(content).slice(0, W);
+    return `  ║${c.padEnd(W)}║`;
+  };
+  const blank = row('');
+  
+  // Pad QR code lines to box width, centered
+  const qrLines = qrCode.split('\n').map(line => {
+    const pad = W - line.length;
+    const left = Math.floor(pad / 2);
+    const right = pad - left;
+    return ' '.repeat(left) + line + ' '.repeat(right);
+  });
+  
+  console.log([
+    boxTop,
+    row('            OPEN REMOTE'),
+    boxMid,
+    blank,
+    row(`  Web Interface: http://${localIP}:${PORT}`),
+    row(`  OBS WebSocket: ws://${localIP}:4455`),
+    row(`  OpenLP Remote: http://${localIP}:4316`),
+    blank,
+    row('  QR Code:'),
+    ...qrLines.map(l => row(l)),
+    blank,
+    boxBot,
+    '',
+    `  Settings: ${CONFIG_FILE}`,
+    '',
+    '  Press Ctrl+C to stop',
+    ''
+  ].join('\n'));
 });

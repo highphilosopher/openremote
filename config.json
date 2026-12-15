@@ -1,7 +1,7 @@
 {
   "obsHost": "172.20.10.161",
   "obsPort": "4455",
-  "obsPassword": "1234567890",
+  "obsPassword": "",
   "openlpHost": "172.20.10.161",
   "openlpPort": "4316",
   "openlpUser": "",

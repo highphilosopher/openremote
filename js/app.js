@@ -1,4 +1,4 @@
-/* ===== Service Control — Main App ===== */
+/* ===== Open Remote — Main App ===== */
 
 const SERVER_BASE = '';
 
@@ -21,7 +21,10 @@ const state = {
     song: '', scripture: '', message: '', prayer: '',
     keywords: []
   },
-  configLoaded: false
+  configLoaded: false,
+  localIP: "http://127.0.0.1:8080",
+  PORT: 8080,
+  serverIp: '127.0.0.1'  // Set from server on config load
 };
 
 // ===== DOM helpers =====
@@ -96,7 +99,11 @@ async function connectObs() {
 async function disconnectObs() {
   state.obs.connecting = false;
   state.obs.connected = false;
-  if (state.obs.client) { try { state.obs.client.disconnect(); } catch {} state.obs.client = null; }
+  if (state.obs.client) {
+    try { state.obs.client.removeAllListeners?.(); } catch {}
+    try { state.obs.client.disconnect(); } catch {}
+    state.obs.client = null;
+  }
   state.obs.scenes = []; state.obs.audioSources = []; state.obs.currentScene = null;
   setObsStatus('');
   renderScenes(); renderAudioSources(); updateObsUI();
@@ -105,7 +112,10 @@ async function disconnectObs() {
 async function refreshObs() {
   try {
     const ObsClient = getObsClient();
-    if (state.obs.client) { try { state.obs.client.disconnect(); } catch {} }
+    if (state.obs.client) {
+      try { state.obs.client.removeAllListeners?.(); } catch {}
+      try { state.obs.client.disconnect(); } catch {}
+    }
 
     const client = new ObsClient();
     state.obs.client = client;
@@ -468,7 +478,7 @@ function renderScenes() {
   }
 
   grid.innerHTML = state.obs.scenes
-    .sort((a, b) => (a.sceneIndex ?? 0) - (b.sceneIndex ?? 0))
+    .sort((a, b) => (b.sceneIndex ?? 0) - (a.sceneIndex ?? 0))
     .map(s => {
     const isActive = s.sceneName === state.obs.currentScene;
     return `<button class="scene-btn${isActive ? ' active' : ''}" data-scene="${escapeHtml(s.sceneName)}">${escapeHtml(s.sceneName)}</button>`;
@@ -678,6 +688,8 @@ $$('.mapping-select').forEach(sel => sel.addEventListener('change', syncMappings
 function setupObsEventListeners() {
   if (!state.obs.client) return;
 
+  state.obs.client.removeAllListeners?.();
+
   state.obs.client.on('CurrentProgramSceneChanged', (data) => {
     state.obs.currentScene = data.sceneName;
     renderScenes();
@@ -700,12 +712,15 @@ async function autoConnectFromConfig() {
     return;
   }
 
+  // Store the server IP for use as default host
+  state.serverIp = config.serverIp || '127.0.0.1';
+
   // Populate form fields from config
-  $('#obs-host').value = config.obsHost || '127.0.0.1';
+  $('#obs-host').value = config.obsHost || state.serverIp;
   $('#obs-port').value = config.obsPort || 4455;
   $('#obs-password').value = config.obsPassword || '';
 
-  $('#openlp-host').value = config.openlpHost || '127.0.0.1';
+  $('#openlp-host').value = config.openlpHost || state.serverIp;
   $('#openlp-port').value = config.openlpPort || 4316;
   $('#openlp-user').value = config.openlpUser || '';
   $('#openlp-pass').value = config.openlpPass || '';
@@ -747,8 +762,13 @@ function escapeHtml(str) {
 
 // ===== Init =====
 function init() {
-  // Load settings from server and auto-connect
+  // Auto-connect immediately (don't wait for IP detection)
   autoConnectFromConfig();
+
+  // Detect LAN IP for QR code display (non-blocking, 2s timeout)
+  getLocalIP().then(ip => {
+    state.localIP = ip;
+  });
 
   // Watch for OBS connection changes to refresh dropdowns and UI
   const watcher = setInterval(() => {
@@ -761,4 +781,58 @@ function init() {
   }, 1000);
 }
 
+
+function generateQRCode(url) {
+  try {
+    // qrcode-generator creates a QR code
+    var qr = qrcode(0, 'M');  // Auto-detect type, Medium error correction
+    qr.addData(url);
+    qr.make();
+    
+    // Create SVG QR code
+    var svg = qr.createSvgTag({ moduleCount: qr.getModuleCount(), quietZone: 2 });
+    
+    document.getElementById('qr-canvas').insertAdjacentHTML('afterend', svg);
+    document.getElementById('qr-canvas').style.display = 'none';
+    
+    document.getElementById('qr-url').textContent = url;
+  } catch (err) {
+    console.error('QR generation failed:', err);
+    document.getElementById('qr-url').textContent = 'QR generation failed';
+  }
+}
+
+function getLocalIP() {
+  // Use WebRTC to get local IP (with timeout so it doesn't block the page)
+  return new Promise((resolve) => {
+    let done = false;
+    const timer = setTimeout(() => { done = true; resolve('http://127.0.0.1:8080'); }, 2000);
+
+    try {
+      const pc = new RTCPeerConnection({ iceServers: [] });
+      pc.createDataChannel('');
+      pc.createOffer().then(offer => pc.setLocalDescription(offer));
+      pc.onicecandidate = (event) => {
+        if (event.candidate) return;
+        clearTimeout(timer);
+        if (done) return;
+        done = true;
+        pc.close();
+        const ip = pc.localDescription.sdp.match(/candidate:.* udp.* (.+)/);
+        resolve(ip ? 'http://' + ip[1] + ':8080' : 'http://127.0.0.1:8080');
+      };
+    } catch {
+      clearTimeout(timer);
+      resolve('http://127.0.0.1:8080');
+    }
+  });
+}
+
 init();
+
+// Clean up on page close
+window.addEventListener('beforeunload', () => {
+  if (state.obs.client) { try { state.obs.client.removeAllListeners?.(); } catch {} }
+  if (state.openlp.pollingInterval) { clearInterval(state.openlp.pollingInterval); }
+});
+
