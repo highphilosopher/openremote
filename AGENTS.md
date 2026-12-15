@@ -83,7 +83,27 @@ for four targets: Windows x64, Linux x64, macOS Intel, and macOS Apple Silicon.
 - **OBS WebSocket port:** 4455
 - **OpenLP Remote port:** 4316
 - **Server binds to:** `0.0.0.0` (LAN access)
-- **QR code:** Full URL with medium error correction, 25x25 modules, single `█` blocks
+
+## QR Code Access
+
+The QR code that bootstraps access from a phone is served at `http://IP:8080/qr`.
+This endpoint renders a **real SVG QR code** (square modules, always scannable) in a
+minimal web page. This is the reliable QR access path.
+
+**Why not a terminal QR code?** Terminal character cells have a ~1:2 aspect ratio (taller
+than wide), so any text-based QR code (`█` or `▀`/`▄` half-blocks) renders with distorted,
+non-square modules that most phone cameras can't decode. A terminal QR is unreliable.
+
+The server console **still prints** a best-effort ASCII QR (half-block chars) as a bonus,
+plus the `/qr` URL for the guaranteed-scannable web page. If the ASCII QR doesn't scan,
+open `http://IP:8080/qr` in a browser and scan that.
+
+The QR code library (`js/qrcode-generator.js`) is used in two places:
+1. `server.js` → `/qr` endpoint (SVG QR for the web page)
+2. `server.js` → console ASCII QR (half-block chars, best-effort)
+
+The Settings tab no longer shows a QR (redundant — if you're in Settings you're already
+connected on a device).
 
 ## Pitfalls
 
