@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// QR code generator for Node.js console output (uses half-block chars to halve height)
+// QR code generator for Node.js console output (uses half-block chars for square modules)
 function generateQRCodeAscii(text) {
   try {
     const fs = require('fs');
@@ -17,9 +17,19 @@ function generateQRCodeAscii(text) {
         
         const moduleCount = qr.getModuleCount();
         let ascii = '';
-        for (let row = 0; row < moduleCount; row++) {
+        // Pair rows: each terminal row represents 2 QR modules
+        // Top dark + bottom dark = █
+        // Top dark + bottom light = ▀
+        // Top light + bottom dark = ▄
+        // Both light = space
+        for (let row = 0; row < moduleCount; row += 2) {
           for (let col = 0; col < moduleCount; col++) {
-            ascii += qr.isDark(row, col) ? '█' : ' ';
+            const topDark = qr.isDark(row, col);
+            const bottomDark = row + 1 < moduleCount ? qr.isDark(row + 1, col) : false;
+            if (topDark && bottomDark) ascii += '█';
+            else if (topDark && !bottomDark) ascii += '▀';
+            else if (!topDark && bottomDark) ascii += '▄';
+            else ascii += ' ';
           }
           ascii += '\n';
         }
@@ -287,6 +297,50 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // /qr — render a real QR code (SVG) for the server URL, scannable on any phone
+  if (req.url === '/qr' || req.url === '/qr.html') {
+    try {
+      const libPath = path.join(__dirname, 'js', 'qrcode-generator.js');
+      const libContent = fs.readFileSync(libPath, 'utf8');
+      eval(libContent);
+      const qr = qrcode(0, 'M');
+      qr.addData(`http://${localIP}:${PORT}`);
+      qr.make();
+      const svg = qr.createSvgTag({ moduleCount: qr.getModuleCount(), cellSize: 10, quietZone: 2, scalable: true });
+      const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open Remote — Scan to Connect</title>
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh;
+         margin: 0; background: #1a1a2e; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+  .card { background: #fff; border-radius: 16px; padding: 32px; text-align: center;
+          box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+  h1 { color: #16213e; margin: 0 0 16px; font-size: 22px; }
+  p { color: #555; margin: 16px 0 0; font-size: 15px; }
+  svg { width: 280px; height: 280px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Open Remote</h1>
+  ${svg}
+  <p>Scan with your phone or tablet<br>to open the control panel</p>
+  <p style="font-family:monospace; font-size:13px; color:#333;">http://${localIP}:${PORT}</p>
+</div>
+</body>
+</html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end(html);
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('QR generation failed: ' + err.message);
+    }
+    return;
+  }
+
   // Serve static files
   let filePath = path.join(ROOT, req.url);
   const ext = path.extname(filePath).toLowerCase();
@@ -340,6 +394,7 @@ server.listen(PORT, '0.0.0.0', () => {
     row('  QR Code:'),
     ...qrLines.map(l => row(l)),
     blank,
+    row(`  Scannable QR page: http://${localIP}:${PORT}/qr`),
     boxBot,
     '',
     `  Settings: ${CONFIG_FILE}`,

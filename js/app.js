@@ -765,11 +765,6 @@ function init() {
   // Auto-connect immediately (don't wait for IP detection)
   autoConnectFromConfig();
 
-  // Detect LAN IP for QR code display (non-blocking, 2s timeout)
-  getLocalIP().then(ip => {
-    state.localIP = ip;
-  });
-
   // Watch for OBS connection changes to refresh dropdowns and UI
   const watcher = setInterval(() => {
     if (state.obs.connected && state.obs.scenes.length > 0) {
@@ -781,52 +776,6 @@ function init() {
   }, 1000);
 }
 
-
-function generateQRCode(url) {
-  try {
-    // qrcode-generator creates a QR code
-    var qr = qrcode(0, 'M');  // Auto-detect type, Medium error correction
-    qr.addData(url);
-    qr.make();
-    
-    // Create SVG QR code
-    var svg = qr.createSvgTag({ moduleCount: qr.getModuleCount(), quietZone: 2 });
-    
-    document.getElementById('qr-canvas').insertAdjacentHTML('afterend', svg);
-    document.getElementById('qr-canvas').style.display = 'none';
-    
-    document.getElementById('qr-url').textContent = url;
-  } catch (err) {
-    console.error('QR generation failed:', err);
-    document.getElementById('qr-url').textContent = 'QR generation failed';
-  }
-}
-
-function getLocalIP() {
-  // Use WebRTC to get local IP (with timeout so it doesn't block the page)
-  return new Promise((resolve) => {
-    let done = false;
-    const timer = setTimeout(() => { done = true; resolve('http://127.0.0.1:8080'); }, 2000);
-
-    try {
-      const pc = new RTCPeerConnection({ iceServers: [] });
-      pc.createDataChannel('');
-      pc.createOffer().then(offer => pc.setLocalDescription(offer));
-      pc.onicecandidate = (event) => {
-        if (event.candidate) return;
-        clearTimeout(timer);
-        if (done) return;
-        done = true;
-        pc.close();
-        const ip = pc.localDescription.sdp.match(/candidate:.* udp.* (.+)/);
-        resolve(ip ? 'http://' + ip[1] + ':8080' : 'http://127.0.0.1:8080');
-      };
-    } catch {
-      clearTimeout(timer);
-      resolve('http://127.0.0.1:8080');
-    }
-  });
-}
 
 init();
 
