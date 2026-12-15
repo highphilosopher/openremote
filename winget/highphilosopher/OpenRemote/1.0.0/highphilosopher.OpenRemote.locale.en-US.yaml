@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+PackageIdentifier: highphilosopher.OpenRemote
+PackageVersion: 1.0.0
+PackageLocale: en-US
+Publisher: highphilosopher
+PackageName: Open Remote
+PackageUrl: https://github.com/highphilosopher/openremote
+LicenseUrl: https://github.com/highphilosopher/openremote/blob/main/LICENSE
+Copyright: MIT License
+ShortDescription: A touchscreen-friendly web interface for controlling OBS Studio and OpenLP during church services
+Moniker: openremote
+ReleaseDate: 2026-01-15
+  

@@ -1,4 +1,4 @@
-
+#!/usr/bin/env node
 // QR code generator for Node.js console output (uses half-block chars to halve height)
 function generateQRCodeAscii(text) {
   try {

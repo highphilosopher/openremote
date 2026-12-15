@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+PackageIdentifier: highphilosopher.OpenRemote
+PackageVersion: 1.0.0
+DefaultInstallModes:
+  - silent
+InstallModes:
+  - silent
+  - interactive
+InstallerType: portable
+InstallerUrl: https://github.com/highphilosopher/openremote/releases/download/v1.0.0/openremote.exe
+# TODO: Replace with actual SHA256 from GitHub Release
+InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+  

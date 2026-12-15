@@ -26,6 +26,74 @@ A touchscreen-friendly web interface for controlling **OBS Studio** and **OpenLP
 - **Any Device, Any Browser** — Works on phones, tablets, laptops, and smart TVs running Chrome, Firefox, or Edge
 - **Shared Settings** — Every device sees the same configuration, so multiple operators can work from the same machine
 
+## Installation
+
+Open Remote can be installed in several ways, depending on your preference:
+
+### Option 1 — No install (fastest)
+
+Just run it directly with no setup:
+
+```
+npx openremote
+```
+
+This downloads the latest version from [npm](https://www.npmjs.com/package/openremote), runs it, and keeps it cached for next time. Zero installation.
+
+### Option 2 — Global install
+
+For repeated use, install globally:
+
+```
+npm install -g openremote
+openremote
+```
+
+### Option 3 — Download the standalone executable
+
+No Node.js needed. Download a single `.exe` from the [Releases page](https://github.com/highphilosopher/openremote/releases):
+
+1. Go to [Releases](https://github.com/highphilosopher/openremote/releases)
+2. Download the latest `openremote.exe`
+3. Double-click to run
+
+The executable bundles Node.js internally — no installation required.
+
+### Option 4 — Windows Package Manager (winget)
+
+If you have winget (Windows 10/11):
+
+```
+winget install OpenRemote
+```
+
+*(Winget package coming soon. Until then, use Option 3.)*
+
+### Option 5 — Source (Mac / Linux)
+
+Install Node.js, then run:
+
+**Mac (Homebrew):**
+```
+brew install node
+npm install -g openremote
+openremote
+```
+
+**Linux (Ubuntu/Debian):**
+```
+sudo apt install nodejs npm
+npm install -g openremote
+openremote
+```
+
+**Linux (Arch):**
+```
+sudo pacman -S nodejs npm
+npm install -g openremote
+openremote
+```
+
 ## Quick Start
 
 1. **Enable OBS WebSocket**
@@ -145,8 +213,22 @@ README.md               This file
 
 - **OBS Studio** with WebSocket Server enabled (port 4455 by default)
 - **OpenLP** with Remote Interface enabled (port 4316 by default)
-- **Node.js** (any recent version) on the machine running Open Remote
+- **Node.js** (any recent version) — only needed for npm installation. The standalone `.exe` from Releases bundles Node.js internally
 - **No npm dependencies** — everything is self-contained
+
+## Distribution & Installation
+
+Open Remote supports multiple installation methods:
+
+| Method | What it does | Best for |
+|--------|-------------|----------|
+| `npx openremote` | Runs from npm cache, no install | Quick one-off use |
+| `npm install -g openremote` | Global install, available everywhere on the machine | Users who run it often |
+| GitHub Releases `.exe` | Standalone executable, no Node.js needed | Users without Node.js |
+| `winget install OpenRemote` | Windows Package Manager | Managed IT environments |
+| `brew install node && npm install -g openremote` | Mac/Linux via package manager | Mac and Linux users |
+
+The [GitHub Actions workflow](.github/workflows/build.yml) automatically builds standalone binaries for Windows, macOS (Intel and Apple Silicon), and Linux on every release. These are uploaded as Release assets so anyone can download them without installing anything.
 
 ## Troubleshooting
 
