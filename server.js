@@ -1,49 +1,4 @@
 #!/usr/bin/env node
-// QR code generator for Node.js console output (uses half-block chars for square modules)
-function generateQRCodeAscii(text) {
-  try {
-    const fs = require('fs');
-    const path = require('path');
-    
-    const libPath = path.join(__dirname, 'js', 'qrcode-generator.js');
-    if (fs.existsSync(libPath)) {
-      const libContent = fs.readFileSync(libPath, 'utf8');
-      eval(libContent);
-      
-      if (typeof qrcode !== 'undefined') {
-        const qr = qrcode(0, 'M');
-        qr.addData(text);
-        qr.make();
-        
-        const moduleCount = qr.getModuleCount();
-        let ascii = '';
-        // Pair rows: each terminal row represents 2 QR modules
-        // Top dark + bottom dark = █
-        // Top dark + bottom light = ▀
-        // Top light + bottom dark = ▄
-        // Both light = space
-        for (let row = 0; row < moduleCount; row += 2) {
-          for (let col = 0; col < moduleCount; col++) {
-            const topDark = qr.isDark(row, col);
-            const bottomDark = row + 1 < moduleCount ? qr.isDark(row + 1, col) : false;
-            if (topDark && bottomDark) ascii += '█';
-            else if (topDark && !bottomDark) ascii += '▀';
-            else if (!topDark && bottomDark) ascii += '▄';
-            else ascii += ' ';
-          }
-          ascii += '\n';
-        }
-        return ascii;
-      }
-    }
-  } catch (e) {
-    console.error('QR code generation failed:', e.message);
-  }
-  
-  return 'QR generation failed';
-}
-
-
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -321,6 +276,8 @@ const server = http.createServer((req, res) => {
   h1 { color: #16213e; margin: 0 0 16px; font-size: 22px; }
   p { color: #555; margin: 16px 0 0; font-size: 15px; }
   svg { width: 280px; height: 280px; }
+  .note { margin-top: 20px; padding: 12px 16px; background: #fff3cd; border: 1px solid #f5d76e;
+          border-radius: 8px; color: #664d03; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -329,6 +286,7 @@ const server = http.createServer((req, res) => {
   ${svg}
   <p>Scan with your phone or tablet<br>to open the control panel</p>
   <p style="font-family:monospace; font-size:13px; color:#333;">http://${localIP}:${PORT}</p>
+  <div class="note">✓ Once you've scanned this code, you can close this page.</div>
 </div>
 </body>
 </html>`;
@@ -361,8 +319,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  const qrCodeText = `http://${localIP}:${PORT}`;
-  const qrCode = generateQRCodeAscii(qrCodeText);
   const W = 50; // interior box width
   
   const boxTop = `  ╔${'═'.repeat(W)}╗`;
@@ -374,14 +330,6 @@ server.listen(PORT, '0.0.0.0', () => {
   };
   const blank = row('');
   
-  // Pad QR code lines to box width, centered
-  const qrLines = qrCode.split('\n').map(line => {
-    const pad = W - line.length;
-    const left = Math.floor(pad / 2);
-    const right = pad - left;
-    return ' '.repeat(left) + line + ' '.repeat(right);
-  });
-  
   console.log([
     boxTop,
     row('            OPEN REMOTE'),
@@ -391,10 +339,7 @@ server.listen(PORT, '0.0.0.0', () => {
     row(`  OBS WebSocket: ws://${localIP}:4455`),
     row(`  OpenLP Remote: http://${localIP}:4316`),
     blank,
-    row('  QR Code:'),
-    ...qrLines.map(l => row(l)),
-    blank,
-    row(`  Scannable QR page: http://${localIP}:${PORT}/qr`),
+    row(`  Scan to connect: http://${localIP}:${PORT}/qr`),
     boxBot,
     '',
     `  Settings: ${CONFIG_FILE}`,
