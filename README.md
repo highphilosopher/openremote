@@ -35,18 +35,18 @@ Open Remote can be installed in several ways, depending on your preference:
 Just run it directly with no setup:
 
 ```
-npx openremote
+npx openremote-control
 ```
 
-This downloads the latest version from [npm](https://www.npmjs.com/package/openremote), runs it, and keeps it cached for next time. Zero installation.
+This downloads the latest version from [npm](https://www.npmjs.com/package/openremote-control), runs it, and keeps it cached for next time. Zero installation.
 
 ### Option 2 — Global install
 
 For repeated use, install globally:
 
 ```
-npm install -g openremote
-openremote
+npm install -g openremote-control
+openremote-control
 ```
 
 ### Option 3 — Download the standalone executable
@@ -54,7 +54,7 @@ openremote
 No Node.js needed. Download a single `.exe` from the [Releases page](https://github.com/highphilosopher/openremote/releases):
 
 1. Go to [Releases](https://github.com/highphilosopher/openremote/releases)
-2. Download the latest `openremote.exe`
+2. Download the latest `openremote-control.exe`
 3. Double-click to run
 
 The executable bundles Node.js internally — no installation required.
@@ -76,22 +76,22 @@ Install Node.js, then run:
 **Mac (Homebrew):**
 ```
 brew install node
-npm install -g openremote
-openremote
+npm install -g openremote-control
+openremote-control
 ```
 
 **Linux (Ubuntu/Debian):**
 ```
 sudo apt install nodejs npm
-npm install -g openremote
-openremote
+npm install -g openremote-control
+openremote-control
 ```
 
 **Linux (Arch):**
 ```
 sudo pacman -S nodejs npm
-npm install -g openremote
-openremote
+npm install -g openremote-control
+openremote-control
 ```
 
 ## Quick Start
@@ -222,11 +222,11 @@ Open Remote supports multiple installation methods:
 
 | Method | What it does | Best for |
 |--------|-------------|----------|
-| `npx openremote` | Runs from npm cache, no install | Quick one-off use |
-| `npm install -g openremote` | Global install, available everywhere on the machine | Users who run it often |
+| `npx openremote-control` | Runs from npm cache, no install | Quick one-off use |
+| `npm install -g openremote-control` | Global install, available everywhere on the machine | Users who run it often |
 | GitHub Releases `.exe` | Standalone executable, no Node.js needed | Users without Node.js |
 | `winget install OpenRemote` | Windows Package Manager | Managed IT environments |
-| `brew install node && npm install -g openremote` | Mac/Linux via package manager | Mac and Linux users |
+| `brew install node && npm install -g openremote-control` | Mac/Linux via package manager | Mac and Linux users |
 
 The [GitHub Actions workflow](.github/workflows/build.yml) automatically builds standalone binaries for Windows, macOS (Intel and Apple Silicon), and Linux on every release. These are uploaded as Release assets so anyone can download them without installing anything.
 
